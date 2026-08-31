@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Para Guillita 💖 | Modo Legendario</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0d0614 0%, #1a0b2e 50%, #2e123d 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 1.5s ease;
+        }
+
+        #skyCanvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .stage-container {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .interactive-card {
+            position: absolute;
+            background: rgba(25, 15, 40, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 140, 180, 0.35);
+            border-radius: 32px;
+            padding: 25px 20px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 105, 180, 0.2);
+            text-align: center;
+            width: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.85) translateY(20px);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .interactive-card.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1) translateY(0);
+        }
+
+        .interactive-card h2 {
+            font-size: 1.35rem;
+            color: #ffccd5;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 8px rgba(255, 105, 180, 0.4);
+        }
+
+        .interactive-card p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #fce4ec;
+            margin-bottom: 20px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #ff4d6d, #ff758c);
+            color: white;
+            border: none;
+            padding: 11px 24px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 50px;
+            box-shadow: 0 6px 20px rgba(255, 77, 109, 0.4);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: none;
+        }
+
+        /* --- NOTIFICACIÓN DE LOGROS --- */
+        #achievement-popup {
+            position: fixed;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(45, 15, 55, 0.95);
+            border: 2px solid #ff758c;
+            border-radius: 20px;
+            padding: 12px 20px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(255, 77, 109, 0.5);
+            transition: top 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 90%;
+            max-width: 350px;
+            pointer-events: none;
+        }
+        #achievement-popup.show { top: 25px; }
+        .ach-icon { font-size: 28px; }
+        .ach-text h4 { font-size: 0.75rem; color: #ffccd5; text-transform: uppercase; letter-spacing: 1px; }
+        .ach-text p { font-size: 0.9rem; color: #fff; margin: 0; }
+
+        /* --- ESCÁNER --- */
+        .scanner-bar-container {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            height: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 140, 180, 0.3);
+            margin-bottom: 15px;
+        }
+        .scanner-bar {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #ff4d6d, #ffb3c6);
+            border-radius: 30px;
+            transition: width 0.4s ease;
+        }
+        #scannerText { font-size: 0.9rem; color: #ffccd5; min-height: 22px; margin-bottom: 15px; }
+
+        /* --- PIN --- */
+        .pin-inputs {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 20px;
+        }
+        .pin-box {
+            width: 50px; height: 55px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 140, 180, 0.4);
+            border-radius: 14px; font-size: 1.5rem; color: white; text-align: center; outline: none;
+        }
+        .pin-box:focus { border-color: #ff4d6d; box-shadow: 0 0 10px rgba(255, 77, 109, 0.5); }
+
+        /* --- TRAGAPERRAS REAL --- */
+        .slot-machine-box {
+            background: rgba(15, 8, 25, 0.95);
+            border: 3px solid #ff758c;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 15px rgba(255, 77, 109, 0.3);
+        }
+        .slots-display {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 12px;
+        }
+        .slot-reel {
+            width: 65px; height: 75px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 140, 180, 0.5);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        #slotMessage { font-size: 0.9rem; color: #ffccd5; min-height: 24px; font-weight: bold; }
+
+        /* --- CAZA DE ESTRELLAS --- */
+        #star-catch-area {
+            position: relative; width: 100%; height: 150px;
+            background: rgba(10, 5, 20, 0.6);
+            border-radius: 16px; border: 1px solid rgba(255, 140, 180, 0.3);
+            margin-bottom: 15px; overflow: hidden; cursor: crosshair;
+        }
+        .mini-star {
+            position: absolute; font-size: 26px; cursor: pointer; user-select: none;
+            animation: floatStar 2.5s infinite linear;
+        }
+        @keyframes floatStar {
+            0% { transform: translateY(150px) scale(0.8); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-30px) scale(1.2); opacity: 0; }
+        }
+
+        /* --- RASPA --- */
+        .scratch-container {
+            position: relative; width: 100%; height: 85px;
+            background: linear-gradient(135deg, #ff4d6d, #b22255);
+            border-radius: 16px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; margin-bottom: 20px; overflow: hidden;
+        }
+        .scratch-hidden-text { font-size: 0.95rem; font-weight: bold; color: #fff; text-align: center; padding: 0 10px; }
+        .scratch-cover {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #4a2540; display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; color: #ffccd5; font-weight: bold; transition: opacity 0.5s ease;
+            border-radius: 16px; border: 1px dashed #ff758c;
+        }
+        .scratch-cover.scratched { opacity: 0; pointer-events: none; }
+
+        /* --- SLIDER Y CONTRATO --- */
+        .love-slider {
+            width: 100%; appearance: none; background: rgba(255, 255, 255, 0.2);
+            height: 10px; border-radius: 5px; outline: none; margin: 12px 0;
+        }
+        .love-slider::-webkit-slider-thumb {
+            appearance: none; width: 24px; height: 24px; border-radius: 50%;
+            background: #ff4d6d; cursor: pointer; box-shadow: 0 0 10px rgba(255, 77, 109, 0.8);
+        }
+        .contract-box {
+            background: rgba(15, 8, 25, 0.75); border: 1px solid rgba(255, 140, 180, 0.3);
+            border-radius: 14px; padding: 10px; font-size: 0.8rem; text-align: left;
+            max-height: 90px; overflow-y: auto; margin-bottom: 15px; color: #fce4ec;
+        }
+
+        /* --- NIVEL SECRETO DE CORAZONES --- */
+        #secret-level-screen {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            z-index: 30; display: none; flex-direction: column; justify-content: center;
+            align-items: center; background: rgba(13, 6, 20, 0.94); backdrop-filter: blur(15px); padding: 20px;
+        }
+        .hearts-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; max-width: 300px;
+        }
+        .flip-card { background-color: transparent; height: 75px; perspective: 1000px; cursor: pointer; }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%; text-align: center;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d; border-radius: 14px; box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            border-radius: 14px; display: flex; justify-content: center; align-items: center; padding: 8px;
+        }
+        .flip-card-front { background: rgba(45, 20, 60, 0.85); border: 1px solid rgba(255, 140, 180, 0.4); font-size: 28px; }
+        .flip-card-back {
+            background: linear-gradient(135deg, #ff4d6d, #ff758c); color: white;
+            transform: rotateY(180deg); font-size: 0.78rem; font-weight: bold; line-height: 1.2; border: 1px solid #ffccd5;
+        }
+
+        /* --- PANTALLA FINAL BOSS --- */
+        #boss-screen {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            z-index: 40; display: none; flex-direction: column; justify-content: center;
+            align-items: center; background: rgba(15, 5, 25, 0.96); backdrop-filter: blur(15px); padding: 20px; text-align: center;
+        }
+        .boss-avatar {
+            font-size: 70px; margin-bottom: 10px;
+            animation: bossFloat 1.2s infinite alternate ease-in-out;
+        }
+        @keyframes bossFloat {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-15px) scale(1.08); }
+        }
+        .signature { margin-top: 10px; font-style: italic; color: #ffb3c6; font-weight: bold; font-size: 0.9rem; }
+        .secret-btn { background: none; border: none; color: #ff85a1; font-size: 0.8rem; cursor: pointer; text-decoration: underline; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <canvas id="skyCanvas"></canvas>
+
+    <!-- POPUP DE LOGRO -->
+    <div id="achievement-popup">
+        <div class="ach-icon" id="achIcon">🏆</div>
+        <div class="ach-text">
+            <h4 id="achTitle">¡Logro Desbloqueado!</h4>
+            <p id="achDesc">Descripción</p>
+        </div>
+    </div>
+
+    <div class="stage-container">
+        
+        <!-- FASE 1 -->
+        <div class="interactive-card active" id="step-1">
+            <h2>Hola, Guillita ✨</h2>
+            <p>Tenía tantas ganas de hacerte sonreír hoy. Prepara tus sentidos porque esto tiene varios niveles secretos...</p>
+            <button class="action-btn" onclick="showAchievement('🚀', 'Primeros Pasos', 'Iniciando la gran aventura.'); nextStep(2);">Comenzar viaje 💖</button>
+        </div>
+
+        <!-- FASE 2: PREGUNTA DIVERTIDA -->
+        <div class="interactive-card" id="step-2">
+            <h2>Una preguntita... 🤭</h2>
+            <p>¿Estás lista para ver una de mis famosas ocurrencias hechas exclusivamente para la dueña de mis pensamientos?</p>
+            <div class="btn-group">
+                <button class="action-btn" onclick="triggerExplosion(); showAchievement('💖', '¡Dijo que Sí!', 'Entrando al sistema.'); startScannerStep();">¡Sí, obvio! 😍</button>
+                <button class="action-btn secondary" id="btnNo" onmouseover="moveNoBtn()" ontouchstart="moveNoBtn()" onclick="handleNoClick()">Mta, no 🤨</button>
+            </div>
+        </div>
+
+        <!-- FASE 3: ESCÁNER -->
+        <div class="interactive-card" id="step-3">
+            <h2>Escáner de Cursi-metro ⚡</h2>
+            <div id="scannerText">Calculando nivel de cariño hacia el ingeniero...</div>
+            <div class="scanner-bar-container">
+                <div class="scanner-bar" id="scannerBar"></div>
+            </div>
+            <button class="action-btn" id="scannerBtn" onclick="runScanner()" style="display:none;">Analizar Sistema 🔍</button>
+        </div>
+
+        <!-- FASE 4: PIN -->
+        <div class="interactive-card" id="step-4">
+            <h2>🔒 Nivel de Seguridad</h2>
+            <p>Ingresa el código clave de 4 dígitos (pista: ¡cualquier número abre la puerta!):</p>
+            <div class="pin-inputs">
+                <input type="tel" maxlength="1" class="pin-box" oninput="checkPin(this, 1)">
+                <input type="tel" maxlength="1" class="pin-box" oninput="checkPin(this, 2)">
+                <input type="tel" maxlength="1" class="pin-box" oninput="checkPin(this, 3)">
+                <input type="tel" maxlength="1" class="pin-box" oninput="checkPin(this, 4)">
+            </div>
+            <button class="action-btn" onclick="passPinStep()">Verificar Código 🔑</button>
+        </div>
+
+        <!-- FASE 5: TRAGAPERRAS REAL -->
+        <div class="interactive-card" id="step-5">
+            <h2>🎰 Tragamonedas del Amor</h2>
+            <p>Gira los rodillos hasta conseguir los 3 sietes (7️⃣7️⃣7️⃣) para ganar un premio aleatorio:</p>
+            <div class="slot-machine-box">
+                <div class="slots-display">
+                    <div class="slot-reel" id="reel1">🍒</div>
+                    <div class="slot-reel" id="reel2">💖</div>
+                    <div class="slot-reel" id="reel3">⭐</div>
+                </div>
+                <div id="slotMessage">¡Tira de la palanca!</div>
+            </div>
+            <button class="action-btn" id="spinBtn" onclick="spinSlots()">Girar Rodillos 🎲</button>
+        </div>
+
+        <!-- FASE 6: CAZA DE ESTRELLAS -->
+        <div class="interactive-card" id="step-6">
+            <h2>⭐ Caza de Estrellas</h2>
+            <p>Atrapa al menos 3 estrellas fugaces:</p>
+            <div id="star-catch-area"></div>
+            <p style="font-size: 0.85rem; margin-bottom: 10px;">Atrapadas: <span id="starCount">0</span>/3</p>
+            <button class="action-btn" id="startStarsBtn" onclick="initStarGame()">Comenzar Caza 🌠</button>
+        </div>
+
+        <!-- FASE 7: RASPA Y GANA -->
+        <div class="interactive-card" id="step-7">
+            <h2>✨ Mensaje Oculto</h2>
+            <p>Toca la tarjeta para raspar la capa y descubrir el secreto:</p>
+            <div class="scratch-container" onclick="scratchCard()">
+                <div class="scratch-hidden-text">"Eres la casualidad más bonita de mi vida 💫"</div>
+                <div class="scratch-cover" id="scratchCover">Toca aquí para raspar 👆</div>
+            </div>
+            <button class="action-btn" onclick="nextStep(8)">Continuar 🚀</button>
+        </div>
+
+        <!-- FASE 8: SLIDER Y CONTRATO -->
+        <div class="interactive-card" id="step-8">
+            <h2>📊 Medidor Extremo</h2>
+            <p>Mueve la barra para calibrar cuánto te quiero hoy:</p>
+            <input type="range" min="0" max="100" value="50" class="love-slider" oninput="updateSlider(this.value)">
+            <p id="sliderText" style="color: #ffccd5; font-weight: bold; margin-bottom: 12px;">¡Muchísimo! ❤️</p>
+            <div class="contract-box">
+                <b>Contrato Oficial:</b> Aceptas recibir abrazos ilimitados, risas diarias y apapachos del inge.
+            </div>
+            <button class="action-btn" onclick="showAchievement('📜', 'Contrato Firmado', 'Acuerdo oficial.'); nextStep(9);">Firmar y Ver Carta ✍️</button>
+        </div>
+
+        <!-- FASE 9: CARTA FINAL -->
+        <div class="interactive-card" id="step-9" style="border: 2px solid rgba(255, 77, 109, 0.6); box-shadow: 0 0 50px rgba(255, 77, 109, 0.3);">
+            <h2>❤️ Para ti, mi vida ❤️</h2>
+            <p>No sé en qué momento exacto te volviste mi persona favorita, pero hoy no imagino mis días sin tus ocurrencias, sin tus risas y sin ti. Eres esa casualidad bonita que le dio sentido a todo lo demás.</p>
+            <p style="margin-bottom: 5px;">Te quiero con todo mi puñito, hoy y siempre.</p>
+            <div class="signature">Atentamente, tu ingeniero favorito. 🛠️✨</div>
+            <button class="secret-btn" onclick="startSecretLevel()">🔓 Toca aquí para nivel secreto final</button>
+        </div>
+
+    </div>
+
+    <!-- NIVEL SECRETO DE CORAZONES -->
+    <div id="secret-level-screen">
+        <div style="font-size: 1.3rem; color: #ffccd5; margin-bottom: 8px;">✨ Nivel Secreto Desbloqueado ✨</div>
+        <div style="font-size: 0.9rem; margin-bottom: 20px;">Voltea los 4 corazones (<span id="flippedCount">0</span>/4)</div>
+        <div class="hearts-grid">
+            <div class="flip-card" onclick="flipHeart(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">💖</div>
+                    <div class="flip-card-back">Te quiero mucho muchísimo 🥰</div>
+                </div>
+            </div>
+            <div class="flip-card" onclick="flipHeart(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">💕</div>
+                    <div class="flip-card-back">Eres mi persona favorita 🌟</div>
+                </div>
+            </div>
+            <div class="flip-card" onclick="flipHeart(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">💗</div>
+                    <div class="flip-card-back">Gracias por tus risas 🤭</div>
+                </div>
+            </div>
+            <div class="flip-card" onclick="flipHeart(this)">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">✨</div>
+                    <div class="flip-card-back">Mi ingeniera de sonrisas 🛠️</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA FINAL BOSS -->
+    <div id="boss-screen">
+        <div class="boss-avatar" id="bossAvatar">👾</div>
+        <h2 id="bossTitle" style="color: #ffccd5; margin-bottom: 10px;">¡Jefe Final Apareció!</h2>
+        <p id="bossText">El guardián del amor extremo bloquea el camino. ¡Derrótalo tocándolo!</p>
+        <button class="action-btn" id="bossBtn" onclick="attackBoss()" style="margin-top: 15px;">¡Atacar al Jefe ⚔️!</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('skyCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let stars = [], particles = [], explosionParticles = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function vibratePhone(pattern = 50) {
+            if ("vibrate" in navigator) navigator.vibrate(pattern);
+        }
+
+        function showAchievement(icon, title, desc) {
+            vibratePhone([40, 50, 40]);
+            document.getElementById('achIcon').innerText = icon;
+            document.getElementById('achTitle').innerText = title;
+            document.getElementById('achDesc').innerText = desc;
+            const popup = document.getElementById('achievement-popup');
+            popup.classList.add('show');
+            setTimeout(() => { popup.classList.remove('show'); }, 3500);
+        }
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2.2 + 0.5;
+                this.alpha = Math.random();
+                this.alphaSpeed = Math.random() * 0.02 + 0.005;
+            }
+            update() {
+                this.alpha += this.alphaSpeed;
+                if (this.alpha > 1 || this.alpha < 0.2) this.alphaSpeed = -this.alphaSpeed;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class FloatingParticle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = height + 30;
+                this.speedY = Math.random() * 1.2 + 0.4;
+                this.symbol = Math.random() > 0.4 ? '💖' : '✨';
+                this.size = Math.random() * 10 + 14;
+                this.opacity = Math.random() * 0.7 + 0.3;
+            }
+            update() {
+                this.y -= this.speedY;
+                if (this.y < -30) this.reset();
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.font = `${this.size}px sans-serif`;
+                ctx.fillText(this.symbol, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        class ExplosionParticle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 14 + 4;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.size = Math.random() * 20 + 14;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.012 + 0.006;
+                this.symbol = ['💖', '💕', '💗', '✨', '🌸', '💘'][Math.floor(Math.random() * 6)];
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.vx *= 0.93; this.vy *= 0.93;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.font = `${this.size}px sans-serif`;
+                ctx.fillText(this.symbol, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        function initBackground() {
+            stars = []; particles = [];
+            for (let i = 0; i < 90; i++) stars.push(new Star());
+            for (let i = 0; i < 25; i++) {
+                let p = new FloatingParticle();
+                p.y = Math.random() * height;
+                particles.push(p);
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            stars.forEach(star => { star.update(); star.draw(); });
+            particles.forEach(p => { p.update(); p.draw(); });
+            for (let i = explosionParticles.length - 1; i >= 0; i--) {
+                let ep = explosionParticles[i];
+                ep.update(); ep.draw();
+                if (ep.alpha <= 0) explosionParticles.splice(i, 1);
+            }
+            requestAnimationFrame(animate);
+        }
+
+        initBackground();
+        animate();
+
+        function triggerExplosion() {
+            document.body.style.background = 'linear-gradient(135deg, #4a1535 0%, #7b1d42 50%, #511837 100%)';
+            const centerX = width / 2, centerY = height / 2;
+            for (let i = 0; i < 90; i++) explosionParticles.push(new ExplosionParticle(centerX, centerY));
+            setTimeout(() => {
+                document.body.style.background = 'linear-gradient(135deg, #0d0614 0%, #1a0b2e 50%, #2e123d 100%)';
+            }, 3500);
+        }
+
+        function nextStep(stepNumber) {
+            const currentActive = document.querySelector('.interactive-card.active');
+            if (currentActive) currentActive.classList.remove('active');
+            setTimeout(() => {
+                const nextCard = document.getElementById(`step-${stepNumber}`);
+                if (nextCard) nextCard.classList.add('active');
+            }, 400);
+        }
+
+        // --- ESCÁNER ---
+        function startScannerStep() {
+            nextStep(3);
+            setTimeout(() => { document.getElementById('scannerBtn').style.display = 'inline-block'; }, 500);
+        }
+
+        function runScanner() {
+            const bar = document.getElementById('scannerBar');
+            const txt = document.getElementById('scannerText');
+            document.getElementById('scannerBtn').style.display = 'none';
+            txt.innerText = "Escaneando nivel de ternura...";
+            bar.style.width = "40%";
+            vibratePhone(40);
+            setTimeout(() => {
+                txt.innerText = "✨ ¡100% Enamorada detectada! Abriendo seguridad... ✨";
+                bar.style.width = "100%";
+                vibratePhone([50, 100, 50]);
+                showAchievement('⚡', 'Escaneo Exitoso', 'Sistema verificado.');
+                setTimeout(() => { nextStep(4); }, 1800);
+            }, 1800);
+        }
+
+        // --- PIN ---
+        function checkPin(input, index) {
+            if (input.value.length === 1 && index < 4) {
+                document.querySelectorAll('.pin-box')[index].focus();
+            }
+        }
+        function passPinStep() {
+            showAchievement('🔓', 'Acceso Concedido', 'Código correcto.');
+            nextStep(5);
+        }
+
+        // --- TRAGAPERRAS REAL ---
+        const slotSymbols = ['🍒', '💖', '⭐', '🎁', '🔔', '7️⃣'];
+        const possiblePrizes = [
+            "🎉 ¡Premio: Un abrazo gigante y apretado!",
+            "🌮 ¡Premio: Antojo pagado por el inge!",
+            "💖 ¡Premio: Besos ilimitados hoy!",
+            "✨ ¡Premio: Cero regaños por 24 horas!"
+        ];
+
+        function spinSlots() {
+            const r1 = document.getElementById('reel1');
+            const r2 = document.getElementById('reel2');
+            const r3 = document.getElementById('reel3');
+            const msg = document.getElementById('slotMessage');
+            const btn = document.getElementById('spinBtn');
+            btn.style.display = 'none';
+            vibratePhone(50);
+            msg.innerText = "Girando rodillos...";
+
+            let counter = 0;
+            let spinInterval = setInterval(() => {
+                r1.innerText = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+                r2.innerText = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+                r3.innerText = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+                counter++;
+                if (counter > 15) {
+                    clearInterval(spinInterval);
+                    r1.innerText = '7️⃣';
+                    r2.innerText = '7️⃣';
+                    r3.innerText = '7️⃣';
+                    vibratePhone([80, 100, 80]);
+                    const selectedPrize = possiblePrizes[Math.floor(Math.random() * possiblePrizes.length)];
+                    msg.innerText = selectedPrize;
+                    showAchievement('🎰', 'Jackpot de Amor', '¡Salieron los 3 sietes!');
+                    setTimeout(() => { nextStep(6); }, 2500);
+                }
+            }, 80);
+        }
+
+        // --- CAZA DE ESTRELLAS ---
+        let caughtStars = 0;
+        function initStarGame() {
+            document.getElementById('startStarsBtn').style.display = 'none';
+            const area = document.getElementById('star-catch-area');
+            area.innerHTML = '';
+            caughtStars = 0;
+            document.getElementById('starCount').innerText = caughtStars;
+
+            let starInterval = setInterval(() => {
+                if (caughtStars >= 3) { clearInterval(starInterval); return; }
+                let s = document.createElement('div');
+                s.className = 'mini-star';
+                s.innerHTML = '⭐';
+                s.style.left = Math.random() * 80 + '%';
+                s.onclick = () => {
+                    caughtStars++;
+                    document.getElementById('starCount').innerText = caughtStars;
+                    vibratePhone(30);
+                    s.remove();
+                    if (caughtStars >= 3) {
+                        showAchievement('🌠', 'Cazadora Estelar', '¡Misión cumplida!');
+                        setTimeout(() => { nextStep(7); }, 1200);
+                    }
+                };
+                area.appendChild(s);
+                setTimeout(() => { if (s.parentElement) s.remove(); }, 2400);
+            }, 700);
+        }
+
+        // --- RASPA ---
+        function scratchCard() {
+            document.getElementById('scratchCover').classList.add('scratched');
+            vibratePhone(40);
+            showAchievement('✨', 'Secreto Revelado', '¡Sorpresa descubierta!');
+        }
+
+        // --- SLIDER ---
+        function updateSlider(val) {
+            const txt = document.getElementById('sliderText');
+            if (val < 40) txt.innerText = "Un poquito... 🧐";
+            else if (val < 80) txt.innerText = "¡Muchísimo! ❤️";
+            else txt.innerText = "¡¡ Al infinito y más allá !! 🚀💖";
+        }
+
+        // --- NIVEL SECRETO DE CORAZONES ---
+        const secretLevelScreen = document.getElementById('secret-level-screen');
+        let flippedHeartsCount = 0;
+
+        function startSecretLevel() {
+            const currentActive = document.querySelector('.interactive-card.active');
+            if (currentActive) currentActive.classList.remove('active');
+            
+            secretLevelScreen.style.display = 'flex';
+            vibratePhone([60, 60]);
+            showAchievement('🔓', 'Nivel Secreto', '¡Encontraste la sección oculta!');
+        }
+
+        function flipHeart(card) {
+            if (card.classList.contains('flipped')) return;
+            card.classList.add('flipped');
+            flippedHeartsCount++;
+            document.getElementById('flippedCount').innerText = flippedHeartsCount;
+            vibratePhone(50);
+
+            if (flippedHeartsCount >= 4) {
+                setTimeout(() => {
+                    secretLevelScreen.style.display = 'none';
+                    startBossFight();
+                }, 1000);
+            }
+        }
+
+        // --- LÓGICA DEL FINAL BOSS ---
+        let bossAttempts = 0;
+        const bossScreen = document.getElementById('boss-screen');
+
+        function startBossFight() {
+            bossAttempts = 0;
+            bossScreen.style.display = 'flex';
+            document.getElementById('bossAvatar').innerText = '👾';
+            document.getElementById('bossTitle').innerText = '¡Jefe Final Apareció!';
+            document.getElementById('bossText').innerText = 'El guardián del amor extremo bloquea el camino. ¡Derrótalo tocándolo!';
+            document.getElementById('bossBtn').innerText = '¡Atacar al Jefe ⚔️!';
+            vibratePhone([80, 80, 80]);
+            showAchievement('⚔️', 'Peligro Inminente', '¡Te enfrentas al Jefe Final!');
+        }
+
+        function attackBoss() {
+            bossAttempts++;
+            vibratePhone(60);
+
+            if (bossAttempts === 1) {
+                document.getElementById('bossText').innerText = '💥 ¡El jefe tiene armadura impenetrable! Intento fallido (1/2). ¡Presiona otra vez!';
+                document.getElementById('bossAvatar').style.transform = 'scale(1.2) rotate(15deg)';
+                setTimeout(() => { document.getElementById('bossAvatar').style.transform = 'scale(1)'; }, 200);
+            } else if (bossAttempts === 2) {
+                document.getElementById('bossText').innerText = '🛡️ ¡Resiste con demasiada fuerza! Intento fallido (2/2). ¡Se necesita un beso al ingeniero para más poder! 🐒💖';
+                document.getElementById('bossBtn').innerText = 'Dar besito al inge y continuar 🐒💋';
+            } else {
+                document.getElementById('bossAvatar').innerText = '💥✨';
+                document.getElementById('bossTitle').innerText = '¡Jefe Derrotado con Éxito!';
+                document.getElementById('bossText').innerText = 'Nuestro cariño es más fuerte que nada, no lo olvides. 💖✨';
+                document.getElementById('bossBtn').style.display = 'none';
+                vibratePhone([100, 150, 100, 150]);
+                
+                const centerX = width / 2, centerY = height / 2;
+                for (let i = 0; i < 150; i++) explosionParticles.push(new ExplosionParticle(centerX, centerY));
+
+                setTimeout(() => {
+                    bossScreen.style.display = 'none';
+                    nextStep(9);
+                }, 4000);
+            }
+        }
+
+        let noClicks = 0;
+        const noMessages = ["Mta, no 🤨", "¿Estás segura? 🧐", "Piénsalo bien eh... 🤭", "¡Ay no seas así! 🥺", "Bueno ya, dile que sí 💖"];
+        function moveNoBtn() {
+            const btn = document.getElementById('btnNo');
+            btn.style.transform = `translate(${(Math.random() - 0.5) * 100}px, ${(Math.random() - 0.5) * 50}px)`;
+        }
+        function handleNoClick() {
+            noClicks++;
+            const btn = document.getElementById('btnNo');
+            vibratePhone(30);
+            if (noClicks < noMessages.length) {
+                btn.innerText = noMessages[noClicks];
+                moveNoBtn();
+            } else {
+                triggerExplosion();
+                showAchievement('💖', 'Resistencia Falla', 'Terminó cayendo.');
+                startScannerStep();
+            }
+        }
+    </script>
+</body>
+</html>
